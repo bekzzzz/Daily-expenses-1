@@ -76,10 +76,12 @@
   </div>
  </details>
  <div class="row">
-  <button class="btn soft" id="copy">Copy month for Google Sheets</button>
+  <button class="btn soft" data-copy="Family">Copy Family month</button>
+  <button class="btn soft" data-copy="Bek">Copy Bek month</button>
+  <button class="btn soft" data-copy="G2M">Copy G2M month</button>
   <button class="btn soft" id="csv">Download CSV</button>
  </div>
- <p class="hint">Saved on this device, and synced online when sync is connected. Copy for Google Sheets copies expenses only, in the same column order as your sheet: Date, Amount, Currency, For, Category, Note. The CSV includes income too.</p>
+ <p class="hint">Saved on this device, and synced online when sync is connected. Each Copy button copies that pocket's expenses for Google Sheets, in four columns: Date, Note, Price, Currency. The CSV includes income too.</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
 

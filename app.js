@@ -1,11 +1,11 @@
 {
 const CATS=["Food & cafes","Groceries","Transport","Fuel","Car","Housing & rent","Utilities & phone","Health","Kids","Shopping","Entertainment","Travel","Gifts","Subscriptions","Tour costs","Equipment","Marketing","Guides & staff","Taxes & fees","Other"];
 const INKEY=["income","salary","received","payment","paid-in","зарплата","доход","收入","薪水"];
-const FORS=["Family","Personal","G2M"],FC={Personal:"var(--p)",Family:"var(--f)",G2M:"var(--c)"};
+const FORS=["Family","Bek","G2M"],FC={Bek:"var(--p)",Family:"var(--f)",G2M:"var(--c)"};
 const CURS=["KGS","TWD","THB","USD"],SYM={KGS:"som",TWD:"NT$",THB:"฿",USD:"$"};
 const KEY={
  cur:{KGS:["som","сом","kgs","c"],TWD:["nt","ntd","twd","nt$","元","台幣","台币"],THB:["baht","thb","฿","бат"],USD:["usd","$","dollar","dollars","доллар"]},
- for:{Personal:["personal","me","my","я"],Family:["family","fam","kids","wife","семья"],G2M:["g2m","gotomountains","company","work","tour","biz","office","guest","guests","компания"]},
+ for:{Bek:["bek","personal","me","my","я"],Family:["family","fam","kids","wife","семья"],G2M:["g2m","gotomountains","company","work","tour","biz","office","guest","guests","компания"]},
  cat:{"Food & cafes":["food","lunch","dinner","breakfast","cafe","coffee","restaurant","eat","еда","обед"],"Groceries":["grocery","groceries","market","supermarket","продукты"],
  "Transport":["taxi","bus","grab","metro","mrt","train","flight","yandex"],"Fuel":["fuel","gas","petrol","benzin","бензин"],"Car":["car","repair","parking","wash","tyre","tire"],
  "Housing & rent":["rent","hotel","apartment","house"],"Utilities & phone":["phone","internet","electricity","water","sim"],"Health":["doctor","medicine","pharmacy","hospital","аптека"],
@@ -14,9 +14,10 @@ const KEY={
  "Equipment":["camera","drone","lens","gear","tent","sd"],"Marketing":["ads","marketing","boost","promo"],"Guides & staff":["guide","driver","salary","staff","cook"],"Taxes & fees":["tax","fee","fees","bank"]}};
 
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let items=ls.get("de-items",[]).map(e=>e.for==="Company"?{...e,for:"G2M"}:e),rates=ls.get("de-rates",{KGS:87.45,TWD:32.97,THB:33.93,USD:1}),budgets=ls.get("de-budgets",{});
+const OLD_FOR={Company:"G2M",Personal:"Bek"},fixFor=e=>OLD_FOR[e.for]?{...e,for:OLD_FOR[e.for]}:e;
+let items=ls.get("de-items",[]).map(fixFor),rates=ls.get("de-rates",{KGS:87.45,TWD:32.97,THB:33.93,USD:1}),budgets=ls.get("de-budgets",{});
 let disp=ls.get("de-disp","KGS"),rateDate=ls.get("de-ratedate","");
-let lastCur=ls.get("de-lastcur","KGS"),fFor="Personal",fType="Expense";
+let lastCur=ls.get("de-lastcur","KGS"),fFor="Bek",fType="Expense";
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -35,7 +36,7 @@ const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTi
 const inMonth=e=>{const[y,m]=e.date.split("-").map(Number);return y===ym[0]&&m-1===ym[1]};
 
 function parse(text){
- const out={type:"out",amount:null,cur:lastCur,for:"Personal",cat:"Other",note:[]};
+ const out={type:"out",amount:null,cur:lastCur,for:"Bek",cat:"Other",note:[]};
  let tx=text.trim();if(tx.startsWith("+")){out.type="in";tx=tx.slice(1)}
  const toks=tx.split(/\s+/).filter(Boolean);
  for(let t of toks){
@@ -77,7 +78,7 @@ function connect(code){
   if(Object.keys(budgets).length)b.set(vault,{budgets},{merge:true});
   b.commit().then(()=>ls.set("de-merged",code)).catch(syncErr)}
  unsub=[
-  vault.collection("items").onSnapshot(s=>{items=s.docs.map(d=>d.data());ls.set("de-items",items);render()},syncErr),
+  vault.collection("items").onSnapshot(s=>{items=s.docs.map(d=>fixFor(d.data()));ls.set("de-items",items);render()},syncErr),
   vault.onSnapshot(s=>{const d=s.data();if(!d||!d.budgets)return;budgets=d.budgets;ls.set("de-budgets",budgets);
    for(const i of document.querySelectorAll("[data-b]"))if(i!==document.activeElement)i.value=budgets[i.dataset.b]??"";render()},syncErr)];
  ls.set("de-sync",code);syncUI();return true}
@@ -152,8 +153,8 @@ $("budgets").addEventListener("input",e=>{const c=e.target.dataset.b;if(!c)retur
 $("prev").addEventListener("click",()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()});
 $("next").addEventListener("click",()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()});
 const rows=(withType)=>items.filter(e=>inMonth(e)&&(withType||e.type!=="in")).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=[e.date,e.amount,e.cur,e.for,e.cat,e.note||""];if(withType)r.push(e.type==="in"?"Income":"Expense");return r});
-$("copy").addEventListener("click",async()=>{const t=rows(false).map(r=>r.join("\t")).join("\n");if(!t){toast("Nothing to copy");return}
- try{await navigator.clipboard.writeText(t);toast("Copied. Paste into the Expenses tab")}catch(e){toast("Copy was blocked by the browser")}});
+for(const b of document.querySelectorAll("[data-copy]"))b.addEventListener("click",async()=>{const f=b.dataset.copy,t=items.filter(e=>inMonth(e)&&e.type!=="in"&&e.for===f).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,String(e.note||e.cat).replace(/[\t\n]+/g," "),e.amount,e.cur].join("\t")).join("\n");if(!t){toast("No "+f+" expenses this month");return}
+ try{await navigator.clipboard.writeText(t);toast("Copied "+f+". Paste into Google Sheets")}catch(e){toast("Copy was blocked by the browser")}});
 $("csv").addEventListener("click",()=>{const q=v=>`"${String(v).replace(/"/g,'""')}"`;
  const t=[["Date","Amount","Currency","For","Category","Note","Type"],...rows(true)].map(r=>r.map(q).join(",")).join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`expenses-${ym[0]}-${String(ym[1]+1).padStart(2,"0")}.csv`;a.click()});

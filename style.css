@@ -1,5 +1,5 @@
 /* VOICE: calm, quick, personal money notebook
-   IDEA: a travel wallet with three pockets: Family, Personal, G2M
+   IDEA: a travel wallet with three pockets: Family, Bek, G2M
    PICTURE: big monthly total with a three-colour pocket bar under it
    COLOUR and TYPE: white ground, ink, blue #2f5bff personal, coral #ff6a3d family, ink company; Manrope
    LAYOUT: one column, max 640px: total, quick add, list, categories, settings */
@@ -46,7 +46,7 @@ details>summary::before{content:"+ "}details[open]>summary::before{content:"− 
 .pills{display:flex;gap:6px}
 .pill{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px 4px;border-radius:12px;border:1.5px solid var(--line);font-weight:600;font-size:14px;min-height:22px}
 .pill[aria-pressed=true]{color:#fff;border-color:transparent}
-.pill[data-v=Personal][aria-pressed=true]{background:var(--p)}
+.pill[data-v=Bek][aria-pressed=true]{background:var(--p)}
 .pill[data-v=Family][aria-pressed=true]{background:var(--f)}
 .pill[data-v=G2M][aria-pressed=true]{background:var(--c);color:var(--bg)}
 .day{font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 4px}

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, quick, personal money notebook
-   IDEA: a travel wallet with three pockets: Family, Personal, G2M
+   IDEA: a travel wallet with three pockets: Family, Bek, G2M
    PICTURE: big monthly total with a three-colour pocket bar under it
    COLOUR and TYPE: white ground, ink, blue #2f5bff personal, coral #ff6a3d family, ink company; Manrope
    LAYOUT: one column, max 640px: total, quick add, list, categories, settings */
@@ -55,7 +55,7 @@ details>summary::before{content:"+ "}details[open]>summary::before{content:"− 
 .pills{display:flex;gap:6px}
 .pill{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px 4px;border-radius:12px;border:1.5px solid var(--line);font-weight:600;font-size:14px;min-height:22px}
 .pill[aria-pressed=true]{color:#fff;border-color:transparent}
-.pill[data-v=Personal][aria-pressed=true]{background:var(--p)}
+.pill[data-v=Bek][aria-pressed=true]{background:var(--p)}
 .pill[data-v=Family][aria-pressed=true]{background:var(--f)}
 .pill[data-v=G2M][aria-pressed=true]{background:var(--c);color:var(--bg)}
 .day{font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 4px}
@@ -144,10 +144,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 0}td:las
   <table id="budgets"></table>
  </details>
  <div class="row">
-  <button class="btn soft" id="copy">Copy month for Google Sheets</button>
+  <button class="btn soft" data-copy="Family">Copy Family month</button>
+  <button class="btn soft" data-copy="Bek">Copy Bek month</button>
+  <button class="btn soft" data-copy="G2M">Copy G2M month</button>
   <button class="btn soft" id="csv">Download CSV</button>
  </div>
- <p class="hint">Saved in this browser on this device. Copy for Google Sheets copies expenses only, in the same column order as your sheet: Date, Amount, Currency, For, Category, Note. The CSV includes income too.</p>
+ <p class="hint">Saved in this browser on this device. Each Copy button copies that pocket's expenses for Google Sheets, in four columns: Date, Note, Price, Currency. The CSV includes income too.</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
 
@@ -155,11 +157,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 0}td:las
 {
 const CATS=["Food & cafes","Groceries","Transport","Fuel","Car","Housing & rent","Utilities & phone","Health","Kids","Shopping","Entertainment","Travel","Gifts","Subscriptions","Tour costs","Equipment","Marketing","Guides & staff","Taxes & fees","Other"];
 const INKEY=["income","salary","received","payment","paid-in","зарплата","доход","收入","薪水"];
-const FORS=["Family","Personal","G2M"],FC={Personal:"var(--p)",Family:"var(--f)",G2M:"var(--c)"};
+const FORS=["Family","Bek","G2M"],FC={Bek:"var(--p)",Family:"var(--f)",G2M:"var(--c)"};
 const CURS=["KGS","TWD","THB","USD"],SYM={KGS:"som",TWD:"NT$",THB:"฿",USD:"$"};
 const KEY={
  cur:{KGS:["som","сом","kgs","c"],TWD:["nt","ntd","twd","nt$","元","台幣","台币"],THB:["baht","thb","฿","бат"],USD:["usd","$","dollar","dollars","доллар"]},
- for:{Personal:["personal","me","my","я"],Family:["family","fam","kids","wife","семья"],G2M:["g2m","gotomountains","company","work","tour","biz","office","guest","guests","компания"]},
+ for:{Bek:["bek","personal","me","my","я"],Family:["family","fam","kids","wife","семья"],G2M:["g2m","gotomountains","company","work","tour","biz","office","guest","guests","компания"]},
  cat:{"Food & cafes":["food","lunch","dinner","breakfast","cafe","coffee","restaurant","eat","еда","обед"],"Groceries":["grocery","groceries","market","supermarket","продукты"],
  "Transport":["taxi","bus","grab","metro","mrt","train","flight","yandex"],"Fuel":["fuel","gas","petrol","benzin","бензин"],"Car":["car","repair","parking","wash","tyre","tire"],
  "Housing & rent":["rent","hotel","apartment","house"],"Utilities & phone":["phone","internet","electricity","water","sim"],"Health":["doctor","medicine","pharmacy","hospital","аптека"],
@@ -168,9 +170,10 @@ const KEY={
  "Equipment":["camera","drone","lens","gear","tent","sd"],"Marketing":["ads","marketing","boost","promo"],"Guides & staff":["guide","driver","salary","staff","cook"],"Taxes & fees":["tax","fee","fees","bank"]}};
 
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let items=ls.get("de-items",[]).map(e=>e.for==="Company"?{...e,for:"G2M"}:e),rates=ls.get("de-rates",{KGS:87.45,TWD:32.97,THB:33.93,USD:1}),budgets=ls.get("de-budgets",{});
+const OLD_FOR={Company:"G2M",Personal:"Bek"},fixFor=e=>OLD_FOR[e.for]?{...e,for:OLD_FOR[e.for]}:e;
+let items=ls.get("de-items",[]).map(fixFor),rates=ls.get("de-rates",{KGS:87.45,TWD:32.97,THB:33.93,USD:1}),budgets=ls.get("de-budgets",{});
 let disp=ls.get("de-disp","USD"),rateDate=ls.get("de-ratedate","");
-let lastCur=ls.get("de-lastcur","KGS"),fFor="Personal",fType="Expense";
+let lastCur=ls.get("de-lastcur","KGS"),fFor="Bek",fType="Expense";
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -188,7 +191,7 @@ const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTi
 const inMonth=e=>{const[y,m]=e.date.split("-").map(Number);return y===ym[0]&&m-1===ym[1]};
 
 function parse(text){
- const out={type:"out",amount:null,cur:lastCur,for:"Personal",cat:"Other",note:[]};
+ const out={type:"out",amount:null,cur:lastCur,for:"Bek",cat:"Other",note:[]};
  let tx=text.trim();if(tx.startsWith("+")){out.type="in";tx=tx.slice(1)}
  const toks=tx.split(/\s+/).filter(Boolean);
  for(let t of toks){
@@ -276,8 +279,8 @@ $("budgets").addEventListener("input",e=>{const c=e.target.dataset.b;if(!c)retur
 $("prev").addEventListener("click",()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()});
 $("next").addEventListener("click",()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()});
 const rows=(withType)=>items.filter(e=>inMonth(e)&&(withType||e.type!=="in")).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=[e.date,e.amount,e.cur,e.for,e.cat,e.note||""];if(withType)r.push(e.type==="in"?"Income":"Expense");return r});
-$("copy").addEventListener("click",async()=>{const t=rows(false).map(r=>r.join("\t")).join("\n");if(!t){toast("Nothing to copy");return}
- try{await navigator.clipboard.writeText(t);toast("Copied. Paste into the Expenses tab")}catch(e){toast("Copy was blocked by the browser")}});
+for(const b of document.querySelectorAll("[data-copy]"))b.addEventListener("click",async()=>{const f=b.dataset.copy,t=items.filter(e=>inMonth(e)&&e.type!=="in"&&e.for===f).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,String(e.note||e.cat).replace(/[\t\n]+/g," "),e.amount,e.cur].join("\t")).join("\n");if(!t){toast("No "+f+" expenses this month");return}
+ try{await navigator.clipboard.writeText(t);toast("Copied "+f+". Paste into Google Sheets")}catch(e){toast("Copy was blocked by the browser")}});
 $("csv").addEventListener("click",()=>{const q=v=>`"${String(v).replace(/"/g,'""')}"`;
  const t=[["Date","Amount","Currency","For","Category","Note","Type"],...rows(true)].map(r=>r.map(q).join(",")).join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`expenses-${ym[0]}-${String(ym[1]+1).padStart(2,"0")}.csv`;a.click()});
